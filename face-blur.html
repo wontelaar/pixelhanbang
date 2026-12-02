@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7356608368191905" crossorigin="anonymous"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-74TXEK2LQF"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-74TXEK2LQF');</script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>사진 얼굴 가리기 - 얼굴 자동으로 찾아 동그라미·흐림 처리 | 픽셀한방</title>
+  <meta name="description" content="사진을 올리면 얼굴을 자동으로 찾아 원하는 색 동그라미나 흐림으로 가려 줍니다. 빠진 얼굴은 눌러서 추가하고, 사진은 서버에 올리지 않고 기기 안에서 처리합니다.">
+  <link rel="canonical" href="https://pixelhanbang.com/face-blur.html">
+  <link rel="stylesheet" href="styles.css?v=7441b76bb7">
+</head>
+<body data-tool="face-blur">
+  <header id="siteHeader"></header>
+  <main class="page-shell">
+    <section class="intro">
+      <span class="eyebrow">사진 얼굴 가리기</span>
+      <h1>사진 속 얼굴, 자동으로 찾아 가리기</h1>
+      <p class="lead">사진을 올리면 얼굴을 찾아 바로 가려요. 원하는 색의 동그라미로 덮을지, 흐리게 처리할지 고르세요.</p>
+      <div class="privacy-note">사진을 서버에 올리지 않고 기기 안에서 처리해요</div>
+    </section>
+
+    <section class="workspace" aria-label="사진 얼굴 가리기 도구">
+      <div class="panel upload-panel">
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="이미지 파일 선택">
+          <div>
+            <div class="drop-icon" aria-hidden="true">＋</div>
+            <strong>얼굴을 가릴 사진을 선택하세요</strong>
+            <p>JPG, PNG, WebP · 장당 25MB · 한 장</p>
+            <button id="chooseButton" class="button button-secondary" type="button">사진 선택</button>
+            <input id="fileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
+          </div>
+        </div>
+        <div id="fileList" class="file-list" aria-live="polite"></div>
+
+        <div id="facePreviewWrap" class="preview-wrap">
+          <div class="preview-head">
+            <strong>빈 곳을 누르면 추가, 가림을 끌면 이동</strong>
+            <span id="faceCount">가릴 곳이 없어요</span>
+          </div>
+          <div class="transparent-stage face-stage">
+            <canvas id="faceCanvas" tabindex="0" aria-label="얼굴을 가린 미리보기. 빈 곳을 누르면 가림 추가, 가림을 끌면 이동"></canvas>
+          </div>
+          <div class="inline-actions">
+            <button id="deleteButton" class="button button-ghost" type="button" disabled>선택 삭제</button>
+            <button id="clearButton" class="button button-ghost" type="button" disabled>전체 삭제</button>
+            <button id="detectButton" class="button button-ghost" type="button" disabled>다시 찾기</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel settings-panel">
+        <h2>가리기 설정</h2>
+        <div class="setting-group">
+          <span class="setting-label">가리는 방법</span>
+          <div class="face-effect" role="radiogroup" aria-label="가리는 방법">
+            <label><input type="radio" name="effect" value="fill" checked><span>동그라미</span></label>
+            <label><input type="radio" name="effect" value="blur"><span>흐리게</span></label>
+          </div>
+        </div>
+        <div id="colorGroup" class="setting-group">
+          <span class="setting-label">동그라미 색</span>
+          <div class="face-swatches">
+            <button class="face-swatch" type="button" data-color="#111111" style="--swatch:#111111" aria-label="검정" aria-pressed="true"></button>
+            <button class="face-swatch" type="button" data-color="#ffffff" style="--swatch:#ffffff" aria-label="흰색" aria-pressed="false"></button>
+            <button class="face-swatch" type="button" data-color="#ffd43b" style="--swatch:#ffd43b" aria-label="노랑" aria-pressed="false"></button>
+            <button class="face-swatch" type="button" data-color="#ff8fab" style="--swatch:#ff8fab" aria-label="분홍" aria-pressed="false"></button>
+            <button class="face-swatch" type="button" data-color="#74c0fc" style="--swatch:#74c0fc" aria-label="하늘색" aria-pressed="false"></button>
+            <button class="face-swatch" type="button" data-color="#8ce99a" style="--swatch:#8ce99a" aria-label="연두" aria-pressed="false"></button>
+            <input id="customColor" class="face-custom-color" type="color" value="#111111" aria-label="다른 색 직접 고르기">
+          </div>
+          <p class="setting-hint">맨 끝 칸을 누르면 원하는 색을 직접 고를 수 있어요.</p>
+        </div>
+        <div id="blurGroup" class="setting-group hidden">
+          <label class="setting-label" for="strength">흐림 강도</label>
+          <div class="range-row">
+            <input id="strength" type="range" min="1" max="10" value="6">
+            <span id="strengthValue" class="range-value">6</span>
+          </div>
+          <p class="setting-hint">값이 클수록 더 많이 흐려져 알아보기 어려워요.</p>
+        </div>
+        <div class="setting-group">
+          <label class="setting-label" for="size">가림 크기</label>
+          <div class="range-row">
+            <input id="size" type="range" min="80" max="180" step="5" value="125">
+            <span id="sizeValue" class="range-value">125%</span>
+          </div>
+          <p class="setting-hint">모든 가림의 크기를 한 번에 바꿔요. 하나만 바꾸려면 눌러서 고른 뒤 테두리의 흰 손잡이를 끄세요.</p>
+        </div>
+        <button id="processButton" class="button button-primary button-wide" type="button" disabled>얼굴 가린 사진 저장</button>
+        <p id="status" class="status" aria-live="polite"></p>
+      </aside>
+    </section>
+
+    <nav data-tool-links aria-label="다른 사진 도구"></nav>
+    <section class="content-section"><h2>사진 얼굴 가리기 사용법</h2><ol class="steps"><li>얼굴을 가릴 사진 한 장을 선택하세요. 사진을 올리면 얼굴을 자동으로 찾아 가립니다.</li><li>빠진 얼굴이 있으면 그 자리를 누르세요. 누른 곳에 가림이 하나 생기고, 누른 채 끌면 끈 만큼의 크기로 만들어집니다.</li><li>잘못 가린 곳은 눌러서 고른 뒤 ‘선택 삭제’를 누르세요. 가림을 끌면 자리를 옮길 수 있습니다.</li><li>동그라미 색이나 흐림 강도를 고르고 ‘얼굴 가린 사진 저장’을 누르세요.</li></ol></section>
+    <section class="content-section"><h2>이럴 때 쓰면 좋아요</h2><ul><li>아이 사진을 블로그나 SNS에 올리면서 얼굴은 보여주고 싶지 않을 때</li><li>여행·행사 단체 사진에서 함께 찍힌 사람들의 얼굴을 한 번에 가릴 때</li><li>착용 후기나 상품 착용샷에서 모델이나 구매자의 얼굴을 가릴 때</li><li>중고거래나 커뮤니티에 올리는 사진 뒤편에 지나가는 사람이 찍혔을 때</li></ul></section>
+    <section class="content-section"><h2>동그라미와 흐림, 어느 쪽이 좋을까요</h2><p><strong>동그라미</strong>는 얼굴을 색으로 완전히 덮어 원래 얼굴이 전혀 남지 않습니다. 누군지 절대 알아보면 안 되는 사진에 알맞고, 분홍·노랑 같은 밝은 색을 고르면 스티커를 붙인 것처럼 귀엽게 보여 아이 사진에 많이 씁니다. 사진 분위기에 맞춰 원하는 색을 직접 고를 수도 있습니다.</p><p><strong>흐리게</strong>는 얼굴 부분만 뿌옇게 만들어 사진이 덜 어색해 보입니다. 다만 강도가 약하면 머리 모양이나 윤곽으로 누군지 짐작할 수 있습니다. 알아보면 안 되는 사람이라면 강도를 높이거나 동그라미를 쓰세요.</p></section>
+    <section class="content-section"><h2>자동으로 못 찾는 얼굴도 있어요</h2><p>얼굴 찾기는 정면이나 옆으로 조금 돌린 얼굴을 잘 찾지만, 뒷모습, 크게 고개를 숙인 얼굴, 마스크·선글라스로 많이 가려진 얼굴, 아주 멀리 작게 찍힌 얼굴은 놓칠 수 있습니다. 반대로 사진이나 포스터 속 얼굴, 얼굴처럼 보이는 무늬를 얼굴로 잡는 경우도 있습니다.</p><p>그래서 저장하기 전에 미리보기를 확대해 사진 구석구석을 한 번 살펴보세요. 빠진 곳은 눌러서 추가하고 필요 없는 가림은 지우면 됩니다. 얼굴 말고 송장 번호나 차량 번호판처럼 네모난 부분을 가리려면 <a href="mosaic.html">모자이크 도구</a>가 더 편합니다.</p></section>
+    <section class="content-section"><h2>주의할 점</h2><ul><li>가린 결과는 원래 사진 크기 그대로 새 파일로 저장되며 원본은 바뀌지 않습니다. 원본을 실수로 보내지 않도록 결과 파일을 공유하세요.</li><li>얼굴을 가려도 옷의 이름표, 학교·유치원 로고, 배경의 간판으로 사람이나 장소를 알 수 있습니다. 함께 가려야 할 부분이 없는지 살펴보세요.</li><li>결과 파일에는 촬영 위치 같은 사진 정보(EXIF)가 담기지 않습니다.</li></ul><p class="inline-tools"><a href="photo-location-privacy-guide.html">사진 위치정보 지우고 공유하기</a><a href="exif.html">사진 정보 지우기</a></p></section>
+    <section class="content-section"><h2>자주 묻는 질문</h2><div class="faq"><details><summary>얼굴 사진이 서버로 전송되나요?</summary><p>아니요. 얼굴을 찾는 작업도 가리는 작업도 모두 브라우저 안에서 처리합니다. 처음 한 번은 얼굴 찾기에 필요한 파일을 내려받느라 몇 초 걸리지만, 사진 자체는 어디에도 올리지 않습니다.</p></details><details><summary>휴대폰에서도 쓸 수 있나요?</summary><p>네. 손가락으로 누르면 가림이 추가되고, 가림을 끌면 옮겨집니다. 사진 위에서는 화면이 스크롤되지 않으니 페이지를 움직일 때는 사진 바깥을 끌어 주세요.</p></details><details><summary>가림 하나만 크게 할 수 있나요?</summary><p>가림을 눌러 고르면 테두리 오른쪽 아래에 흰 손잡이가 생깁니다. 손잡이를 바깥으로 끌면 커지고 안쪽으로 끌면 작아집니다. 모든 가림을 함께 키우거나 줄이려면 ‘가림 크기’를 움직이세요.</p></details><details><summary>저장한 사진에서 가림을 다시 뗄 수 있나요?</summary><p>아니요. 저장한 결과에는 가린 부분의 원래 얼굴이 남지 않습니다. 다른 모양으로 다시 가리고 싶다면 원본 사진으로 새로 작업하세요.</p></details></div></section>
+    <section class="content-section"><h2>함께 보면 좋은 가이드</h2><p class="inline-tools"><a href="photo-location-privacy-guide.html">위치정보 지우고 공유</a><a href="sns-image-guide.html">SNS 이미지 가이드</a><a href="guides.html">가이드 전체 보기</a></p></section>
+  </main>
+  <footer id="siteFooter"></footer><script src="shell.js?v=5145ea1955"></script><script src="face-blur.js?v=0a77776df7"></script>
+</body>
+</html>

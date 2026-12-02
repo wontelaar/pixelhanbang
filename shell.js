@@ -16,6 +16,7 @@
     ["tag-remove", "tag-remove.html", "택 지우기"],
     ["hanger-remove", "hanger-remove.html", "옷걸이 지우기"],
     ["mosaic", "mosaic.html", "모자이크"],
+    ["face-blur", "face-blur.html", "얼굴 가리기"],
     ["watermark", "watermark.html", "워터마크"],
     ["exif", "exif.html", "사진 정보 지우기"],
     ["mono-logo", "mono-logo.html", "사진 캐릭터"],
@@ -56,6 +57,7 @@
       "tag-remove": "옷 목 택·라벨을 AI로 지우기",
       "hanger-remove": "옷걸이를 자동으로 찾아 AI로 지우기",
       mosaic: "얼굴·송장·번호판 가리기",
+      "face-blur": "얼굴 자동으로 찾아 동그라미·흐림",
       watermark: "글자·로고 워터마크 한 번에 넣기",
       stitch: "여러 장을 세로·가로로 한 장에",
       split: "긴 상세페이지를 여러 장으로",
@@ -78,7 +80,7 @@
 
   // 지금 편집한 사진을 저장하지 않고 다른 도구로 바로 넘긴다. 사진은 이 브라우저(IndexedDB)에 잠깐 담았다가
   // 다음 도구가 열리면 꺼내서 지운다. 서버로는 보내지 않는다.
-  const handoffTools = ["remove-bg", "hanger-remove", "tag-remove", "crop", "straighten", "brightness", "mosaic", "watermark", "resize", "compress", "square", "convert"];
+  const handoffTools = ["remove-bg", "hanger-remove", "tag-remove", "crop", "straighten", "brightness", "mosaic", "face-blur", "watermark", "resize", "compress", "square", "convert"];
   const openStore = () => new Promise((resolve, reject) => {
     const request = indexedDB.open("pixelhanbang-handoff", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("photo");
