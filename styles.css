@@ -895,3 +895,6 @@ input[type="range"] { width: 100%; accent-color: var(--blue); }
 .face-custom-color::-webkit-color-swatch-wrapper { padding: 3px; }
 .face-custom-color::-webkit-color-swatch { border: none; border-radius: 50%; }
 .face-custom-color::-moz-color-swatch { border: none; border-radius: 50%; }
+.pick-button { margin-top: 9px; }
+.pick-button[aria-pressed="true"] { border-color: var(--blue); background: #eaf3ff; color: var(--blue); }
+.zoom-stage.is-picking canvas { cursor: crosshair; }

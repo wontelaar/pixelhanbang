@@ -25,6 +25,13 @@
   const zoomOut = document.querySelector("#zoomOut");
   const zoomValue = document.querySelector("#zoomValue");
   const panButton = document.querySelector("#panButton");
+  const modeInputs = [...document.querySelectorAll('input[name="eraseMode"]')];
+  const modeHint = document.querySelector("#modeHint");
+  const colorGroup = document.querySelector("#colorGroup");
+  const paintColor = document.querySelector("#paintColor");
+  const paintColorValue = document.querySelector("#paintColorValue");
+  const pickButton = document.querySelector("#pickButton");
+  const brushHint = document.querySelector("#brushHint");
   let file = null;
   let objectUrl = null;
   let work = null;      // 지금까지 지운 결과가 쌓이는 원본 크기 캔버스
@@ -37,6 +44,8 @@
   let panning = false;
   let handoff = null;
   let pan = null;
+  let mode = "ai";      // ai: AI로 지우기, color: 고른 색으로 칠하기
+  let picking = false;  // 사진에서 색 고르는 중
 
   chooseButton.addEventListener("click", () => input.click());
   dropzone.addEventListener("click", event => {
@@ -76,6 +85,27 @@
     setStatus("한 단계 되돌렸어요.", "");
   });
   processButton.addEventListener("click", saveImage);
+  modeInputs.forEach(radio => radio.addEventListener("change", () => {
+    if (!radio.checked) return;
+    mode = radio.value;
+    clearMask();
+    setPicking(false);
+    colorGroup.classList.toggle("hidden", mode !== "color");
+    eraseButton.hidden = mode === "color";
+    clearPaintButton.hidden = mode === "color";
+    modeHint.textContent = mode === "color"
+      ? "칠하는 곳이 고른 색으로 바로 덮여요. 단색 원단이나 흰 배경 위의 택에 좋아요."
+      : "칠한 곳을 AI가 주변 원단으로 자연스럽게 채워요.";
+    brushHint.textContent = mode === "color"
+      ? "가장자리는 살짝 부드럽게 칠해져요. 택보다 조금 넉넉하게 칠하세요."
+      : "택 위만 칠하면 테두리와 그림자는 자동으로 조금 더 넓혀서 함께 지워요.";
+    drawPreview();
+    updateControls();
+    if (work && mode === "ai") loadSession().catch(() => {});
+    if (work) setStatus(mode === "color" ? "‘사진에서 색 고르기’로 택 옆 원단 색을 고른 뒤 택 위를 칠하세요." : "택 위를 칠한 뒤 ‘택 지우기’를 누르세요.", "");
+  }));
+  paintColor.addEventListener("input", () => { paintColorValue.textContent = paintColor.value.toUpperCase(); });
+  pickButton.addEventListener("click", () => setPicking(!picking));
   handoff = window.PixelHandoff ? window.PixelHandoff.mount(status, makeResult) : null;
   if (handoff) handoff.setEnabled(false);
 
@@ -98,6 +128,10 @@
   canvas.addEventListener("pointerdown", event => {
     if (!work || busy) return;
     event.preventDefault();
+    if (picking) {
+      pickColor(toImagePoint(event));
+      return;
+    }
     canvas.setPointerCapture(event.pointerId);
     if (panning) {
       pan = { x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop };
@@ -128,6 +162,7 @@
     if (!stroke) return;
     stroke = null;
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    if (mode === "color") applyColor();
     updateControls();
   }));
 
@@ -154,8 +189,9 @@
       previewWrap.classList.add("is-visible");
       setZoom(100);
       updateControls();
-      setStatus("택 위를 손가락이나 마우스로 칠한 뒤 ‘택 지우기’를 누르세요.", "");
-      loadSession().catch(() => {});
+      setStatus(mode === "color" ? "‘사진에서 색 고르기’로 택 옆 원단 색을 고른 뒤 택 위를 칠하세요." : "택 위를 손가락이나 마우스로 칠한 뒤 ‘택 지우기’를 누르세요.", "");
+      // AI 파일(약 30MB)은 AI로 지울 때만 미리 받는다.
+      if (mode === "ai") loadSession().catch(() => {});
     } catch (error) {
       console.error(error);
       setStatus("이 사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.", "error");
@@ -199,6 +235,7 @@
     mask = null;
     history = [];
     painted = null;
+    setPicking(false);
     input.value = "";
     previewWrap.classList.remove("is-visible");
     updateControls();
@@ -256,6 +293,10 @@
   function paintDot(from, to) {
     const radius = brushRadius();
     const ctx = mask.getContext("2d");
+    // 색으로 칠할 때는 가장자리를 살짝 흐리게 해 경계가 덜 보이게 한다.
+    const soft = mode === "color" ? radius * .5 : 0;
+    ctx.shadowColor = soft ? "#ffffff" : "transparent";
+    ctx.shadowBlur = soft;
     ctx.strokeStyle = "#ffffff";
     ctx.fillStyle = "#ffffff";
     ctx.lineCap = "round";
@@ -267,10 +308,11 @@
     ctx.beginPath();
     ctx.arc(to.x, to.y, radius, 0, Math.PI * 2);
     ctx.fill();
-    const minX = Math.min(from.x, to.x) - radius;
-    const minY = Math.min(from.y, to.y) - radius;
-    const maxX = Math.max(from.x, to.x) + radius;
-    const maxY = Math.max(from.y, to.y) + radius;
+    const reach = radius + soft * 1.5;
+    const minX = Math.min(from.x, to.x) - reach;
+    const minY = Math.min(from.y, to.y) - reach;
+    const maxX = Math.max(from.x, to.x) + reach;
+    const maxY = Math.max(from.y, to.y) + reach;
     painted = painted
       ? { minX: Math.min(painted.minX, minX), minY: Math.min(painted.minY, minY), maxX: Math.max(painted.maxX, maxX), maxY: Math.max(painted.maxY, maxY) }
       : { minX, minY, maxX, maxY };
@@ -291,7 +333,7 @@
     const tintCtx = tint.getContext("2d");
     tintCtx.drawImage(mask, 0, 0, tint.width, tint.height);
     tintCtx.globalCompositeOperation = "source-in";
-    tintCtx.fillStyle = "rgba(230, 40, 60, .5)";
+    tintCtx.fillStyle = mode === "color" ? paintColor.value : "rgba(230, 40, 60, .5)";
     tintCtx.fillRect(0, 0, tint.width, tint.height);
     ctx.drawImage(tint, 0, 0);
   }
@@ -304,8 +346,12 @@
     processButton.disabled = !hasWork || busy;
     if (handoff) handoff.setEnabled(hasWork && !busy);
     brush.disabled = !hasWork;
+    pickButton.disabled = !hasWork || busy;
     [zoom, zoomIn, zoomOut, panButton].forEach(control => { control.disabled = !hasWork; });
-    paintNote.textContent = !hasWork ? "" : painted ? "칠한 곳이 빨갛게 보여요. ‘택 지우기’를 누르세요." : "택이 덮이도록 조금 넉넉하게 칠해 주세요.";
+    paintNote.textContent = !hasWork ? ""
+      : picking ? "색을 가져올 원단을 누르세요."
+      : mode === "color" ? "칠하는 곳이 고른 색으로 덮여요."
+      : painted ? "칠한 곳이 빨갛게 보여요. ‘택 지우기’를 누르세요." : "택이 덮이도록 조금 넉넉하게 칠해 주세요.";
   }
 
   function loadScript(src) {
@@ -428,6 +474,68 @@
       busy = false;
       updateControls();
     }
+  }
+
+  function setPicking(value) {
+    picking = Boolean(value) && Boolean(work);
+    pickButton.setAttribute("aria-pressed", String(picking));
+    pickButton.textContent = picking ? "원단을 눌러 색 고르기…" : "사진에서 색 고르기";
+    stage.classList.toggle("is-picking", picking);
+    updateControls();
+  }
+
+  // 누른 곳 주변(사진 긴 변의 0.5%, 최소 2픽셀 반경)의 평균 색을 고른다. 한 점만 찍으면 원단 결 때문에 색이 튄다.
+  function pickColor(point) {
+    const r = Math.max(2, Math.round(Math.max(work.width, work.height) * .005));
+    const x = Math.max(0, Math.min(work.width - 1, Math.round(point.x)) - r);
+    const y = Math.max(0, Math.min(work.height - 1, Math.round(point.y)) - r);
+    const w = Math.min(work.width - x, r * 2 + 1);
+    const h = Math.min(work.height - y, r * 2 + 1);
+    const data = work.getContext("2d").getImageData(x, y, w, h).data;
+    let red = 0, green = 0, blue = 0, count = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      const a = data[index + 3] / 255;
+      // 투명한 곳은 흰 바탕으로 본다(저장할 때 흰 배경에 얹히는 것과 같게).
+      red += data[index] * a + 255 * (1 - a);
+      green += data[index + 1] * a + 255 * (1 - a);
+      blue += data[index + 2] * a + 255 * (1 - a);
+      count += 1;
+    }
+    const hex = "#" + [red, green, blue].map(v => Math.round(v / count).toString(16).padStart(2, "0")).join("");
+    paintColor.value = hex;
+    paintColorValue.textContent = hex.toUpperCase();
+    setPicking(false);
+    setStatus(`색을 골랐어요 (${hex.toUpperCase()}). 이제 택 위를 칠하세요.`, "success");
+  }
+
+  // 한 붓 칠한 곳을 고른 색으로 덮는다. 되돌리기용으로 바뀌기 전 조각을 남긴다.
+  function applyColor() {
+    if (!work || !painted) return;
+    const x = Math.max(0, Math.floor(painted.minX));
+    const y = Math.max(0, Math.floor(painted.minY));
+    const right = Math.min(work.width, Math.ceil(painted.maxX));
+    const bottom = Math.min(work.height, Math.ceil(painted.maxY));
+    const width = right - x;
+    const height = bottom - y;
+    if (width < 1 || height < 1) {
+      clearMask();
+      return;
+    }
+    const workCtx = work.getContext("2d");
+    history.push({ x, y, data: workCtx.getImageData(x, y, width, height) });
+    if (history.length > 30) history.shift();
+    const layer = document.createElement("canvas");
+    layer.width = width;
+    layer.height = height;
+    const layerCtx = layer.getContext("2d");
+    layerCtx.drawImage(mask, x, y, width, height, 0, 0, width, height);
+    layerCtx.globalCompositeOperation = "source-in";
+    layerCtx.fillStyle = paintColor.value;
+    layerCtx.fillRect(0, 0, width, height);
+    workCtx.drawImage(layer, x, y);
+    clearMask();
+    drawPreview();
+    setStatus("칠했어요. 잘못 칠했으면 ‘지운 것 되돌리기’를 누르세요.", "success");
   }
 
   async function makeResult() {
